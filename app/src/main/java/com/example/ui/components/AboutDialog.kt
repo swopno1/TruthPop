@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,22 +26,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ads.ConsentManager
 import com.example.model.Language
 import com.vivescriptsolutions.truthpop.BuildConfig
+import com.vivescriptsolutions.truthpop.R
 
 @Composable
 fun AboutDialog(
     language: Language,
+    isHapticsEnabled: Boolean,
+    onToggleHaptics: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val isBn = language == Language.BANGLA
@@ -58,7 +65,7 @@ fun AboutDialog(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Info,
-                        contentDescription = if (isBn) "সম্পর্কে" else "About",
+                        contentDescription = if (isBn) "সম্পর্কে" else "About & Settings",
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -74,7 +81,7 @@ fun AboutDialog(
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer
@@ -96,6 +103,60 @@ fun AboutDialog(
                     .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.Start
             ) {
+                // Haptic feedback preference toggle
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("haptic_toggle_button")
+                        .clickable { onToggleHaptics() }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (isHapticsEnabled) R.drawable.ic_vibration
+                                    else R.drawable.ic_vibration_off
+                                ),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = if (isBn) "হ্যাপটিক ভাইব্রেশন" else "Haptic Feedback",
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = if (isBn) "ট্যাপ করার সময় হালকা কম্পন" else "Subtle vibration on card taps",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = isHapticsEnabled,
+                            onCheckedChange = { onToggleHaptics() }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Text(
                     text = if (isBn) "প্রস্তুতকারক: ViveScript Solutions LLC" else "Developed by ViveScript Solutions LLC",
                     style = MaterialTheme.typography.bodyMedium,
@@ -105,6 +166,11 @@ fun AboutDialog(
                     text = "https://www.vivescriptsolutions.com/",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "support@vivescriptsolutions.com",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -135,18 +201,16 @@ fun AboutDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = if (isBn) "গোপনীয়তা ও নিরাপত্তা" else "Privacy & Safety",
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
+                        Text(
+                            text = if (isBn) "গোপনীয়তা ও নিরাপত্তা" else "Privacy & Safety",
+                            style = MaterialTheme.typography.titleSmall
+                        )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = if (isBn)
-                                "• ১০০% অফলাইন গেমপ্লে — সব প্রম্পট অ্যাপের ভেতরেই আছে।\n• আমাদের পক্ষ থেকে কোনো অ্যাকাউন্ট বা ব্যক্তিগত তথ্য সংগ্রহ নেই; বিজ্ঞাপনের জন্য Google AdMob ডিভাইস শনাক্তকারী ব্যবহার করতে পারে।\n• চাপমুক্ত খেলা: প্রতিটি ডেয়ার ঐচ্ছিক, ইচ্ছেমতো স্কিপ করা যায়।\n• দুই ভাষা: ইংরেজি বা বাংলায় সাথে সাথে খেলো।"
+                                "• ১০০% অফলাইন গেমপ্লে — ইন্টারনেট ছাড়াই যেকোনো জায়গায় খেলা যায়।\n• কোনো অ্যাকাউন্টের প্রয়োজন নেই — আপনার প্রিয় প্রম্পট ও সেটিংস ডিভাইসেই থাকে; বিজ্ঞাপনের জন্য Google AdMob ডিভাইস শনাক্তকারী ব্যবহার করতে পারে।\n• চাপমুক্ত খেলা — প্রতিটি ডেয়ার ঐচ্ছিক, ইচ্ছেমতো স্কিপ করা যায়।"
                             else
-                                "• 100% offline gameplay — prompts are built directly into the app.\n• No accounts or personal data collected by us; Google AdMob may use device identifiers for ads.\n• Pressure-free: every dare is optional and players can skip freely.\n• Dual language: Play instantly in English or Bangla.",
+                                "• 100% offline gameplay — play anywhere with no Wi-Fi required.\n• No account required — favorites and settings stay on your device; Google AdMob may use device identifiers for ads.\n• Pressure-free fun — every dare is optional and you can skip freely anytime.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -164,7 +228,7 @@ fun AboutDialog(
                             .testTag("privacy_options_button")
                     ) {
                         Text(
-                            text = if (isBn) "গোপনীয়তা বিকল্প ও সম্মতি (US/EU)" else "Privacy Options & Consent (US/EU)",
+                            text = if (isBn) "গোপনীয়তা ও সম্মতি সেটিংস" else "Privacy & Consent Settings",
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -180,7 +244,7 @@ fun AboutDialog(
                     .testTag("about_dialog_close_button")
             ) {
                 Text(
-                    text = if (isBn) "ঠিক আছে!" else "Got it!",
+                    text = if (isBn) "ঠিক আছে" else "Done",
                     style = MaterialTheme.typography.labelLarge
                 )
             }

@@ -82,10 +82,15 @@ class TruthPopViewModel(application: Application) : AndroidViewModel(application
 
     fun toggleLanguage() {
         val newLang = if (_uiState.value.currentLanguage == Language.ENGLISH) Language.BANGLA else Language.ENGLISH
-        _uiState.update { it.copy(currentLanguage = newLang) }
+        selectLanguage(newLang)
+    }
+
+    fun selectLanguage(language: Language) {
+        if (_uiState.value.currentLanguage == language) return
+        _uiState.update { it.copy(currentLanguage = language) }
         viewModelScope.launch {
             try {
-                prefsRepository.setLanguage(newLang.code)
+                prefsRepository.setLanguage(language.code)
             } catch (_: Exception) {
                 // Persistence is best-effort; in-memory state already updated.
             }

@@ -74,9 +74,18 @@ class TruthPopRobolectricTest {
         assertEquals(Language.ENGLISH, initial.currentLanguage)
         assertNotNull(initial.currentPrompt)
 
-        // Toggle language
+        // Toggle and direct language selection
         vm.toggleLanguage()
         assertEquals(Language.BANGLA, vm.uiState.value.currentLanguage)
+
+        val current = vm.uiState.value.currentPrompt
+        assertEquals(current.textBn, current.localizedText(Language.BANGLA))
+        assertEquals(PromptType.TRUTH.labelBn, PromptType.TRUTH.label(Language.BANGLA))
+
+        vm.selectLanguage(Language.ENGLISH)
+        assertEquals(Language.ENGLISH, vm.uiState.value.currentLanguage)
+        assertEquals(current.textEn, current.localizedText(Language.ENGLISH))
+        assertEquals(PromptType.TRUTH.labelEn, PromptType.TRUTH.label(Language.ENGLISH))
 
         // Add player and spin
         vm.addPlayer("Alex")

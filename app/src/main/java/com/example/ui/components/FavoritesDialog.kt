@@ -151,9 +151,9 @@ fun FavoritesDialog(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = if (isBn)
-                                    "যেকোনো সত্য বা সাহস কার্ডের হার্টে ট্যাপ করে পরের রাউন্ডের জন্য সেভ করো!"
+                                    "যেকোনো সত্য বা সাহস কার্ডের হার্টে ট্যাপ করে পরের রাউন্ডের জন্য সেভ করো।"
                                 else
-                                    "Tap the heart icon on any Truth or Dare card to keep your party favorites handy.",
+                                    "Tap the heart icon on any Truth or Dare card to keep your favorites ready for the party.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -172,6 +172,7 @@ fun FavoritesDialog(
                             val isTruth = prompt.type == PromptType.TRUTH
                             val accent = if (isTruth) semantic.truthAccent else semantic.dareAccent
                             val cardBg = if (isTruth) semantic.truthCardBg else semantic.dareCardBg
+                            val typeEmoji = if (isTruth) "🎯" else "🔥"
 
                             Surface(
                                 onClick = { onSelectPrompt(prompt) },
@@ -191,22 +192,21 @@ fun FavoritesDialog(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
-                                                text = if (isTruth) "🎯 TRUTH" else "🔥 DARE",
+                                                text = "$typeEmoji ${prompt.type.label(language).uppercase()}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = accent
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            val catLabel = if (isBn) prompt.category.labelBn else prompt.category.labelEn
                                             Text(
-                                                text = "• ${prompt.category.iconEmoji} $catLabel",
+                                                text = "• ${prompt.category.iconEmoji} ${prompt.category.label(language)}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = semantic.cardMetaText
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = if (isBn) prompt.textBn else prompt.textEn,
+                                            text = prompt.localizedText(language),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold,
                                             color = semantic.cardPrimaryText,

@@ -15,7 +15,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
@@ -46,6 +45,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +60,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,7 +102,9 @@ fun TruthPopApp(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val semantic = TruthPopTheme.colors
-    val isBn = uiState.currentLanguage == Language.BANGLA
+    val language = uiState.currentLanguage
+    val isBn = language == Language.BANGLA
+    var showLanguageMenu by remember { mutableStateOf(false) }
 
     val ambientColorTarget = when {
         uiState.selectedType == null -> semantic.randomAccent
@@ -107,7 +113,7 @@ fun TruthPopApp(
     }
     val ambientColor by animateColorAsState(
         targetValue = ambientColorTarget,
-        animationSpec = tween(350),
+        animationSpec = tween(320),
         label = "ambient_glow_color"
     )
 
@@ -120,8 +126,8 @@ fun TruthPopApp(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(11.dp))
                                 .background(
                                     Brush.linearGradient(
                                         listOf(
@@ -132,74 +138,23 @@ fun TruthPopApp(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = "🎈", fontSize = 18.sp)
+                            Icon(
+                                painter = painterResource(R.drawable.ic_casino),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "TruthPop",
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = if (isBn) "পার্টি ডেক" else "Party Deck",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        Text(
+                            text = "TruthPop",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 },
                 actions = {
-                    Surface(
-                        onClick = {
-                            HapticHelper.popVibrate(context, uiState.isHapticsEnabled)
-                            viewModel.toggleLanguage()
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp)
-                            .testTag("language_switch_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_translate),
-                                contentDescription = if (isBn) "ভাষা বদলাও" else "Change Language",
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (uiState.currentLanguage == Language.ENGLISH) "EN" else "বাং",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { viewModel.toggleHaptics() },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("haptic_toggle_button")
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                if (uiState.isHapticsEnabled) R.drawable.ic_vibration
-                                else R.drawable.ic_vibration_off
-                            ),
-                            contentDescription = if (isBn) "ভাইব্রেশন চালু/বন্ধ" else "Haptic feedback toggle",
-                            tint = if (uiState.isHapticsEnabled) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-
                     IconButton(
                         onClick = { viewModel.setFavoritesDialogVisible(true) },
                         modifier = Modifier
@@ -252,6 +207,70 @@ fun TruthPopApp(
                         }
                     }
 
+                    Box {
+                        Surface(
+                            onClick = { showLanguageMenu = true },
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 52.dp, minHeight = 48.dp)
+                                .testTag("language_switch_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_translate),
+                                    contentDescription = if (isBn) "ভাষা নির্বাচন" else "Select Language",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = language.shortCode,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+
+                        DropdownMenu(
+                            expanded = showLanguageMenu,
+                            onDismissRequest = { showLanguageMenu = false }
+                        ) {
+                            Language.entries.forEach { option ->
+                                val isSelected = option == language
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = option.displayName,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    },
+                                    trailingIcon = if (isSelected) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        HapticHelper.popVibrate(context, uiState.isHapticsEnabled)
+                                        viewModel.selectLanguage(option)
+                                        showLanguageMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
                     IconButton(
                         onClick = { viewModel.setAboutDialogVisible(true) },
                         modifier = Modifier
@@ -260,13 +279,13 @@ fun TruthPopApp(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
-                            contentDescription = if (isBn) "সম্পর্কে" else "About TruthPop",
+                            contentDescription = if (isBn) "সেটিংস ও সম্পর্কে" else "Settings and About",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
                 )
             )
         },
@@ -282,10 +301,10 @@ fun TruthPopApp(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                ambientColor.copy(alpha = 0.14f),
+                                ambientColor.copy(alpha = 0.13f),
                                 Color.Transparent
                             ),
-                            center = Offset(size.width * 0.5f, size.height * 0.34f),
+                            center = Offset(size.width * 0.5f, size.height * 0.38f),
                             radius = size.maxDimension * 0.65f
                         )
                     )
@@ -300,7 +319,7 @@ fun TruthPopApp(
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Active player turn spotlight banner
                 if (uiState.currentTurnPlayer != null) {
@@ -324,7 +343,7 @@ fun TruthPopApp(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TypeSelectButton(
-                        label = if (isBn) "সত্য" else "TRUTH",
+                        label = PromptType.TRUTH.label(language).uppercase(),
                         emoji = "🎯",
                         isSelected = (uiState.selectedType == PromptType.TRUTH),
                         activeColor = semantic.truthAccent,
@@ -336,7 +355,7 @@ fun TruthPopApp(
                     )
 
                     TypeSelectButton(
-                        label = if (isBn) "সাহস" else "DARE",
+                        label = PromptType.DARE.label(language).uppercase(),
                         emoji = "🔥",
                         isSelected = (uiState.selectedType == PromptType.DARE),
                         activeColor = semantic.dareAccent,
@@ -360,23 +379,23 @@ fun TruthPopApp(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // Category Chips Row
+                // Category Chips Row (aligned 3-column grid)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
                         .testTag("category_selector_row"),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     GameCategory.values().forEach { category ->
                         val isSelected = (uiState.selectedCategory == category)
                         PillChoiceChip(
-                            label = "${category.iconEmoji} " + if (isBn) category.labelBn else category.labelEn,
+                            label = "${category.iconEmoji} ${category.label(language)}",
                             isSelected = isSelected,
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 HapticHelper.popVibrate(context, uiState.isHapticsEnabled)
                                 viewModel.selectCategory(category)
@@ -387,7 +406,7 @@ fun TruthPopApp(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Intensity Selector
+                // Intensity Selector (aligned 3-column grid)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -397,7 +416,7 @@ fun TruthPopApp(
                     Intensity.values().forEach { intensity ->
                         val isSelected = (uiState.selectedIntensity == intensity)
                         PillChoiceChip(
-                            label = "${intensity.emoji} " + if (isBn) intensity.labelBn else intensity.labelEn,
+                            label = "${intensity.emoji} ${intensity.label(language)}",
                             isSelected = isSelected,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -418,21 +437,21 @@ fun TruthPopApp(
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(220)) +
                             scaleIn(
-                                initialScale = 0.95f,
+                                initialScale = 0.96f,
                                 animationSpec = spring(
-                                    dampingRatio = 0.8f,
+                                    dampingRatio = 0.82f,
                                     stiffness = Spring.StiffnessMedium
                                 )
-                            )) togetherWith fadeOut(animationSpec = tween(160))
+                            )) togetherWith fadeOut(animationSpec = tween(150))
                     },
                     label = "prompt_card_animation"
                 ) { prompt ->
                     PromptPopCard(
                         prompt = prompt,
-                        language = uiState.currentLanguage,
+                        language = language,
                         isFavorite = uiState.favorites.contains(prompt.id),
                         onToggleFavorite = { viewModel.toggleFavorite(prompt.id) },
-                        onSharePrompt = { sharePrompt(context, prompt, uiState.currentLanguage) },
+                        onSharePrompt = { sharePrompt(context, prompt, language) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -478,7 +497,7 @@ fun TruthPopApp(
                             PromptType.DARE -> semantic.dareAccent
                             null -> MaterialTheme.colorScheme.primary
                         },
-                        animationSpec = tween(260),
+                        animationSpec = tween(240),
                         label = "next_button_color"
                     )
 
@@ -504,9 +523,9 @@ fun TruthPopApp(
                             contentDescription = null,
                             modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isBn) "নতুন প্রম্পট! 💥" else "POP NEXT! 💥",
+                            text = if (isBn) "পরের কার্ড" else "Next Card",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -520,7 +539,9 @@ fun TruthPopApp(
 
     if (uiState.showAboutDialog) {
         AboutDialog(
-            language = uiState.currentLanguage,
+            language = language,
+            isHapticsEnabled = uiState.isHapticsEnabled,
+            onToggleHaptics = { viewModel.toggleHaptics() },
             onDismiss = { viewModel.setAboutDialogVisible(false) }
         )
     }
@@ -529,7 +550,7 @@ fun TruthPopApp(
         PlayerPickerDialog(
             players = uiState.players,
             currentTurnPlayer = uiState.currentTurnPlayer,
-            language = uiState.currentLanguage,
+            language = language,
             onAddPlayer = { viewModel.addPlayer(it) },
             onRemovePlayer = { viewModel.removePlayer(it) },
             onSpinPlayer = { viewModel.spinNextPlayer() },
@@ -540,7 +561,7 @@ fun TruthPopApp(
     if (uiState.showFavoritesDialog) {
         FavoritesDialog(
             favoriteIds = uiState.favorites,
-            language = uiState.currentLanguage,
+            language = language,
             onSelectPrompt = { viewModel.selectPrompt(it) },
             onToggleFavorite = { viewModel.toggleFavorite(it) },
             onDismiss = { viewModel.setFavoritesDialogVisible(false) }
@@ -581,7 +602,7 @@ private fun TurnSpotlightBanner(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = playerName.firstOrNull()?.uppercase() ?: "👑",
+                        text = playerName.firstOrNull()?.uppercase() ?: "?",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondary
                     )
@@ -594,7 +615,7 @@ private fun TurnSpotlightBanner(
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                     )
                     Text(
-                        text = if (isBn) "$playerName-এর পালা!" else "$playerName's Turn!",
+                        text = if (isBn) "$playerName-এর পালা" else "$playerName's Turn",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         maxLines = 1,
@@ -647,7 +668,7 @@ private fun PillChoiceChip(
         modifier = modifier.defaultMinSize(minHeight = 48.dp)
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -656,6 +677,7 @@ private fun PillChoiceChip(
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 color = contentColor,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -684,25 +706,29 @@ private fun TypeSelectButton(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = containerColor,
         tonalElevation = if (isSelected) 4.dp else 0.dp,
         border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.height(50.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = emoji, fontSize = 16.sp)
+            Text(text = emoji, fontSize = 15.sp)
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = contentColor,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -719,204 +745,119 @@ fun PromptPopCard(
 ) {
     val semantic = TruthPopTheme.colors
     val isTruth = (prompt.type == PromptType.TRUTH)
+    val isBn = language == Language.BANGLA
     val accentColor = if (isTruth) semantic.truthAccent else semantic.dareAccent
     val cardBgColor = if (isTruth) semantic.truthCardBg else semantic.dareCardBg
     val shareBgColor = if (isTruth) semantic.truthShareBg else semantic.dareShareBg
+    val typeEmoji = if (isTruth) "🎯" else "🔥"
 
-    // Layered party deck stack for playful depth
-    Box(
+    Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 10.dp)
+            .testTag("prompt_card"),
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBgColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = BorderStroke(2.dp, accentColor)
     ) {
-        // Back peeking card 2
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = accentColor.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.22f)),
-            modifier = Modifier
-                .matchParentSize()
-                .padding(horizontal = 14.dp)
-                .offset(y = 10.dp)
-        ) {}
-
-        // Back peeking card 1
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = accentColor.copy(alpha = 0.24f),
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-            modifier = Modifier
-                .matchParentSize()
-                .padding(horizontal = 7.dp)
-                .offset(y = 5.dp)
-        ) {}
-
-        Card(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("prompt_card"),
-            shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = cardBgColor),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-            border = BorderStroke(2.dp, accentColor)
+                .defaultMinSize(minHeight = 240.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
+            // Header Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = accentColor
+                ) {
+                    Text(
+                        text = "$typeEmoji ${prompt.type.label(language).uppercase()}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${prompt.category.iconEmoji} ${prompt.category.label(language)} • ${prompt.intensity.emoji} ${prompt.intensity.label(language)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = semantic.cardMetaText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("favorite_button")
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = if (isBn) "প্রিয় তালিকা" else "Favorite",
+                            tint = if (isFavorite) MaterialTheme.colorScheme.secondary else semantic.cardMetaText
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Single-language Main Prompt Statement
+            Text(
+                text = prompt.localizedText(language),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 24.sp,
+                    lineHeight = 34.sp
+                ),
+                color = semantic.cardPrimaryText,
+                textAlign = TextAlign.Start,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
+                    .testTag("prompt_text")
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Share Button Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Header Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = accentColor
-                    ) {
-                        Text(
-                            text = if (isTruth) "🎯 TRUTH" else "🔥 DARE",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Black,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val categoryLabel = if (language == Language.BANGLA) prompt.category.labelBn else prompt.category.labelEn
-                        val intensityLabel = if (language == Language.BANGLA) prompt.intensity.labelBn else prompt.intensity.labelEn
-                        Text(
-                            text = "${prompt.category.iconEmoji} $categoryLabel • ${prompt.intensity.emoji} $intensityLabel",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = semantic.cardMetaText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(
-                            onClick = onToggleFavorite,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("favorite_button")
-                        ) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                contentDescription = if (language == Language.BANGLA) "প্রিয় তালিকা" else "Favorite",
-                                tint = if (isFavorite) MaterialTheme.colorScheme.secondary else semantic.cardMetaText
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Main Prompt Text
-                val primaryText = if (language == Language.BANGLA) prompt.textBn else prompt.textEn
-                val secondaryText = if (language == Language.BANGLA) prompt.textEn else prompt.textBn
-
-                Text(
-                    text = primaryText,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 23.sp,
-                        lineHeight = 32.sp
-                    ),
-                    color = semantic.cardPrimaryText,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("prompt_text")
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Dual language translation container
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = semantic.subCardBg,
-                    border = BorderStroke(1.dp, semantic.subCardBorder),
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = onSharePrompt,
+                    shape = RoundedCornerShape(14.dp),
+                    color = shareBgColor,
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("share_prompt_button")
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = if (language == Language.BANGLA) "English translation" else "বাংলা অনুবাদ",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = secondaryText,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 16.sp,
-                                lineHeight = 23.sp
-                            ),
-                            fontWeight = FontWeight.SemiBold,
-                            color = semantic.cardSecondaryText
-                        )
-                    }
-                }
-
-                // Optional Hint / Tip
-                val hint = if (language == Language.BANGLA) prompt.hintBn else prompt.hintEn
-                if (hint != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = semantic.hintBg,
-                        border = BorderStroke(1.dp, semantic.hintBorder),
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(text = "💡", fontSize = 15.sp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = hint,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = semantic.hintText
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Share Button Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        onClick = onSharePrompt,
-                        shape = RoundedCornerShape(14.dp),
-                        color = shareBgColor,
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .testTag("share_prompt_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = if (language == Language.BANGLA) "শেয়ার করো" else "Share prompt",
-                                tint = accentColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (language == Language.BANGLA) "শেয়ার করো" else "Share Prompt",
-                                color = accentColor,
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = if (isBn) "শেয়ার করো" else "Share",
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isBn) "শেয়ার করো" else "Share",
+                            color = accentColor,
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             }
@@ -925,13 +866,17 @@ fun PromptPopCard(
 }
 
 private fun sharePrompt(context: Context, prompt: PromptItem, language: Language) {
-    val text = if (language == Language.BANGLA) prompt.textBn else prompt.textEn
-    val typeLabel = if (prompt.type == PromptType.TRUTH) "🎯 TRUTH" else "🔥 DARE"
+    val text = prompt.localizedText(language)
+    val typeEmoji = if (prompt.type == PromptType.TRUTH) "🎯" else "🔥"
+    val typeLabel = "$typeEmoji ${prompt.type.label(language).uppercase()}"
+    val categoryLabel = prompt.category.label(language)
+    val intensityLabel = prompt.intensity.label(language)
     val storeUrl = "https://play.google.com/store/apps/details?id=com.vivescriptsolutions.truthpop"
+
     val shareContent = if (language == Language.BANGLA) {
         """
-        🎈 TruthPop চ্যালেঞ্জ!
-        $typeLabel [${prompt.category.labelBn} - ${prompt.intensity.labelBn}]
+        TruthPop চ্যালেঞ্জ
+        $typeLabel [$categoryLabel • $intensityLabel]
 
         "$text"
 
@@ -940,12 +885,12 @@ private fun sharePrompt(context: Context, prompt: PromptItem, language: Language
         """.trimIndent()
     } else {
         """
-        🎈 TruthPop Challenge!
-        $typeLabel [${prompt.category.labelEn} - ${prompt.intensity.labelEn}]
+        TruthPop Challenge
+        $typeLabel [$categoryLabel • $intensityLabel]
 
         "$text"
 
-        Can you answer or dare to do it?
+        Can you answer it or take the dare?
         Get TruthPop: $storeUrl
         """.trimIndent()
     }
@@ -955,6 +900,7 @@ private fun sharePrompt(context: Context, prompt: PromptItem, language: Language
         putExtra(Intent.EXTRA_TEXT, shareContent)
         type = "text/plain"
     }
-    val shareIntent = Intent.createChooser(sendIntent, "Share TruthPop Prompt via")
+    val chooserTitle = if (language == Language.BANGLA) "প্রম্পট শেয়ার করো" else "Share prompt"
+    val shareIntent = Intent.createChooser(sendIntent, chooserTitle)
     context.startActivity(shareIntent)
 }
