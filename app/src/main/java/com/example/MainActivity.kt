@@ -41,7 +41,6 @@ class MainActivity : ComponentActivity() {
                     MobileAds.initialize(this@MainActivity) {
                         try {
                             AdConfig.setCanShowAds(true)
-                            com.example.ads.InterstitialAdManager.loadAd(this@MainActivity)
                         } catch (_: Throwable) {
                         }
                     }
@@ -59,6 +58,13 @@ class MainActivity : ComponentActivity() {
                     TruthPopApp(viewModel = viewModel)
                 }
             }
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            com.example.ads.InterstitialAdManager.release()
         }
     }
 }

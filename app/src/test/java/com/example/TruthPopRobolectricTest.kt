@@ -110,6 +110,16 @@ class TruthPopRobolectricTest {
         // Surprise / Random mode (type = null)
         vm.selectType(null)
         assertNotNull(vm.uiState.value.currentPrompt)
+
+        // Favorites dialog & selectPrompt
+        assertFalse(vm.uiState.value.showFavoritesDialog)
+        vm.setFavoritesDialogVisible(true)
+        assertTrue(vm.uiState.value.showFavoritesDialog)
+
+        val pickedPrompt = PromptRepository.prompts.last()
+        vm.selectPrompt(pickedPrompt)
+        assertEquals(pickedPrompt.id, vm.uiState.value.currentPrompt.id)
+        assertFalse(vm.uiState.value.showFavoritesDialog)
     }
 
     @Test
@@ -127,5 +137,8 @@ class TruthPopRobolectricTest {
             com.example.ads.AdConfig.getInterstitialAdUnitId()
         )
         assertTrue(com.example.ads.AdConfig.isAdsEnabled)
+
+        // Memory-trim release helper should be safe to call cleanly
+        com.example.ads.InterstitialAdManager.release()
     }
 }

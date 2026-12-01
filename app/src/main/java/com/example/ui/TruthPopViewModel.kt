@@ -31,6 +31,7 @@ data class TruthPopUiState(
     val favorites: Set<String> = emptySet(),
     val showAboutDialog: Boolean = false,
     val showPlayerPicker: Boolean = false,
+    val showFavoritesDialog: Boolean = false,
     val completedCount: Int = 0
 )
 
@@ -80,45 +81,43 @@ class TruthPopViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleLanguage() {
-        _uiState.update {
-            val newLang = if (it.currentLanguage == Language.ENGLISH) Language.BANGLA else Language.ENGLISH
-            viewModelScope.launch {
-                try {
-                    prefsRepository.setLanguage(newLang.code)
-                } catch (_: Exception) {
-                    // Persistence is best-effort; in-memory state already updated.
-                }
+        val newLang = if (_uiState.value.currentLanguage == Language.ENGLISH) Language.BANGLA else Language.ENGLISH
+        _uiState.update { it.copy(currentLanguage = newLang) }
+        viewModelScope.launch {
+            try {
+                prefsRepository.setLanguage(newLang.code)
+            } catch (_: Exception) {
+                // Persistence is best-effort; in-memory state already updated.
             }
-            it.copy(currentLanguage = newLang)
         }
     }
 
     fun toggleHaptics() {
-        _uiState.update {
-            viewModelScope.launch {
-                try {
-                    prefsRepository.setHaptics(!it.isHapticsEnabled)
-                } catch (_: Exception) {
-                }
+        val newEnabled = !_uiState.value.isHapticsEnabled
+        _uiState.update { it.copy(isHapticsEnabled = newEnabled) }
+        viewModelScope.launch {
+            try {
+                prefsRepository.setHaptics(newEnabled)
+            } catch (_: Exception) {
             }
-            it.copy(isHapticsEnabled = !it.isHapticsEnabled)
         }
     }
 
     fun toggleFavorite(promptId: String) {
+        var updatedFavorites: Set<String> = emptySet()
         _uiState.update { state ->
-            val updated = if (state.favorites.contains(promptId)) {
+            updatedFavorites = if (state.favorites.contains(promptId)) {
                 state.favorites - promptId
             } else {
                 state.favorites + promptId
             }
-            viewModelScope.launch {
-                try {
-                    prefsRepository.setFavorites(updated)
-                } catch (_: Exception) {
-                }
+            state.copy(favorites = updatedFavorites)
+        }
+        viewModelScope.launch {
+            try {
+                prefsRepository.setFavorites(updatedFavorites)
+            } catch (_: Exception) {
             }
-            state.copy(favorites = updated)
         }
     }
 
@@ -128,6 +127,23 @@ class TruthPopViewModel(application: Application) : AndroidViewModel(application
 
     fun setPlayerPickerVisible(visible: Boolean) {
         _uiState.update { it.copy(showPlayerPicker = visible) }
+    }
+
+    fun setFavoritesDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showFavoritesDialog = visible) }
+    }
+
+    fun selectPrompt(prompt: PromptItem) {
+        _uiState.update {
+            it.copy(
+                currentPrompt = prompt,
+                selectedType = prompt.type,
+                selectedCategory = prompt.category,
+                selectedIntensity = prompt.intensity,
+                showFavoritesDialog = false,
+                isCardRevealed = true
+            )
+        }
     }
 
     fun addPlayer(name: String) {

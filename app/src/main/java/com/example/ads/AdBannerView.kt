@@ -6,13 +6,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -20,9 +27,10 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 
 /**
- * Clean, safe, crash-resilient AdMob Banner View for Jetpack Compose.
- * Uses a fresh View factory per composition with comprehensive exception handling
- * so ad or webview failures never cause app crashes on real devices.
+ * Clean, safe, memory-conscious AdMob Banner View for Jetpack Compose.
+ * Creates a fresh View in factory (avoiding parent reuse crashes) while
+ * pausing/resuming WebView rendering with the host lifecycle to keep
+ * background memory usage minimal.
  */
 @Composable
 fun AdBannerView(
@@ -30,6 +38,33 @@ fun AdBannerView(
 ) {
     val canShowAds by AdConfig.canShowAdsFlow.collectAsState()
     if (!AdConfig.isAdsEnabled || !canShowAds || AdConfig.isEmulator()) return
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var activeAdView by remember { mutableStateOf<AdView?>(null) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    try {
+                        activeAdView?.resume()
+                    } catch (_: Throwable) {
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    try {
+                        activeAdView?.pause()
+                    } catch (_: Throwable) {
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     Box(
         modifier = modifier
@@ -54,6 +89,8 @@ fun AdBannerView(
                             }
                         }
                         loadAd(AdRequest.Builder().build())
+                    }.also { created ->
+                        activeAdView = created
                     }
                 } catch (_: Throwable) {
                     // Safe blank placeholder if WebView or Google Play Services is missing
@@ -62,7 +99,13 @@ fun AdBannerView(
             },
             onRelease = { view ->
                 try {
-                    (view as? AdView)?.destroy()
+                    if (activeAdView === view) {
+                        activeAdView = null
+                    }
+                    (view as? AdView)?.apply {
+                        pause()
+                        destroy()
+                    }
                 } catch (_: Throwable) {
                 }
             }
